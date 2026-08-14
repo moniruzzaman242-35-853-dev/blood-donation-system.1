@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Dashboard — RaktoLink</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<div class="container section" id="app">
+  <span class="eyebrow">Donor dashboard</span>
+  <h2 id="hello">Welcome back</h2>
+
+  <div class="grid grid-3 mt-24">
+    <div class="card">
+      <div class="flex-between">
+        <div class="bg-badge" id="p-bg">—</div>
+        <span class="pill" id="p-status"></span>
+      </div>
+      <h3 class="mt-16" id="p-name">—</h3>
+      <p class="muted" id="p-district" style="margin:2px 0;">—</p>
+      <div class="muted mt-16" style="font-size:.85rem;">
+        <div>Last donation: <span id="p-last"></span></div>
+        <div>Total donations: <span id="p-total"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Availability</h3>
+      <p class="muted">Pause your profile if you can't donate right now — you'll be hidden from searches.</p>
+      <label style="display:flex; align-items:center; gap:10px; margin-top:16px;">
+        <input type="checkbox" id="toggle-avail" style="width:auto;" /> Available to donate
+      </label>
+      <button class="btn btn-teal btn-block mt-16" id="save-avail">Save</button>
+    </div>
+
+    <div class="card">
+      <h3>Update profile</h3>
+      <label>Blood group</label>
+      <select id="e-bg"></select>
+      <label>District</label>
+      <select id="e-district"></select>
+      <button class="btn btn-outline btn-block mt-16" id="save-profile">Save changes</button>
+    </div>
+  </div>
+
+  <div class="card mt-24">
+    <h3>Donation history</h3>
+    <div id="history" class="mt-16"></div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  if (!requireAuth('donor')) { /* redirected */ }
+  renderNav('dashboard.html');
+  fillSelect(document.getElementById('e-bg'), BLOOD_GROUPS);
+  fillSelect(document.getElementById('e-district'), DISTRICTS);
+
+  let donor = null;
+
+  async function load() {
+    try {
+      donor = await API.get('/donors/me');
+      document.getElementById('hello').textContent = `Welcome back, ${donor.name.split(' ')[0]}`;
+      document.getElementById('p-bg').textContent = donor.blood_group;
+      document.getElementById('p-name').textContent = donor.name;
+      document.getElementById('p-district').textContent = donor.district;
+      document.getElementById('p-last').textContent = fmtDate(donor.last_donation_date);
+      document.getElementById('p-total').textContent = donor.total_donations;
+      document.getElementById('p-status').className = 'pill ' + (donor.eligible ? 'pill-green' : 'pill-amber');
+      document.getElementById('p-status').textContent = donor.eligible ? 'Eligible now' : (donor.is_available ? `Resting (${donor.daysLeft}d left)` : 'Paused');
+
+      document.getElementById('toggle-avail').checked = !!donor.is_available;
+      document.getElementById('e-bg').value = donor.blood_group;
+      document.getElementById('e-district').value = donor.district;
+
+      const history = await API.get(`/donations/history/${donor.id}`);
+      const el = document.getElementById('history');
+      el.innerHTML = history.length ? `
+        <table>
+          <thead><tr><th>Date</th><th>Units</th><th>For request</th><th>Status</th></tr></thead>
+          <tbody>
+            ${history.map(h => `
+              <tr>
+                <td>${fmtDate(h.donation_date)}</td>
+                <td>${h.units}</td>
+                <td>${h.hospital ? h.hospital + ' (' + h.request_blood_group + ')' : '—'}</td>
+                <td><span class="pill pill-green">${h.status}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : `<div class="empty-state">No donations recorded yet. Thank you for signing up — every donor matters.</div>`;
+    } catch (err) { toast(err.message, 'error'); }
+  }
+
+  document.getElementById('save-avail').addEventListener('click', async () => {
+    try {
+      await API.put('/donors/me', { is_available: document.getElementById('toggle-avail').checked });
+      toast('Availability updated');
+      load();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  document.getElementById('save-profile').addEventListener('click', async () => {
+    try {
+      await API.put('/donors/me', { blood_group: document.getElementById('e-bg').value, district: document.getElementById('e-district').value });
+      toast('Profile updated');
+      load();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  load();
+</script>
+</body>
+</html>

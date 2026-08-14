@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Log in — RaktoLink</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<div class="container">
+  <div class="auth-wrap card">
+    <span class="eyebrow">Welcome back</span>
+    <h2>Log in</h2>
+    <form id="login-form">
+      <label>Email</label>
+      <input type="email" id="email" required placeholder="you@example.com" />
+      <label>Password</label>
+      <input type="password" id="password" required placeholder="••••••••" />
+      <button class="btn btn-primary btn-block mt-24" type="submit">Log in</button>
+      <p class="center muted mt-16">No account yet? <a href="register.html">Register as a donor</a></p>
+    </form>
+    <div class="card mt-24" style="background: var(--paper); box-shadow:none;">
+      <p class="muted mono" style="font-size:.78rem; line-height:1.7;">
+        Demo admin — admin@blooddonation.bd / admin123<br/>
+        Demo donor — rafiq@example.com / donor123
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  renderNav('login.html');
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const data = await API.post('/auth/login', { email: email.value, password: password.value });
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      toast('Logged in successfully');
+      setTimeout(() => window.location.href = data.user.role === 'admin' ? 'admin.html' : 'dashboard.html', 500);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
+</script>
+</body>
+</html>

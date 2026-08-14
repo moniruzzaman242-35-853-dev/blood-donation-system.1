@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Panel — RaktoLink</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<div class="container section">
+  <span class="eyebrow">Administration</span>
+  <h2>Admin panel</h2>
+
+  <div class="grid grid-4 mt-24" id="stat-tiles">
+    <div class="card stat-tile"><div class="num" id="s-donors">—</div><div class="label">Total donors</div></div>
+    <div class="card stat-tile"><div class="num" id="s-pending">—</div><div class="label">Pending requests</div></div>
+    <div class="card stat-tile"><div class="num" id="s-fulfilled">—</div><div class="label">Fulfilled requests</div></div>
+    <div class="card stat-tile"><div class="num" id="s-donations">—</div><div class="label">Total donations</div></div>
+  </div>
+
+  <div class="card mt-24">
+    <h3>Blood group distribution</h3>
+    <div id="bg-chart" class="mt-16"></div>
+  </div>
+
+  <div class="card mt-24">
+    <div class="flex-between">
+      <h3>All requests</h3>
+    </div>
+    <div id="requests-table" class="mt-16"></div>
+  </div>
+
+  <div class="card mt-24">
+    <h3>All donors</h3>
+    <div id="donors-table" class="mt-16"></div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  if (!requireAuth('admin')) { /* redirected */ }
+  renderNav('admin.html');
+
+  function statusPill(s) {
+    const map = { pending: 'pill-amber', matched: 'pill-green', fulfilled: 'pill-green', cancelled: 'pill-grey' };
+    return `<span class="pill ${map[s] || 'pill-grey'}">${s}</span>`;
+  }
+
+  async function loadStats() {
+    const s = await API.get('/stats');
+    document.getElementById('s-donors').textContent = s.totalDonors;
+    document.getElementById('s-pending').textContent = s.pendingRequests;
+    document.getElementById('s-fulfilled').textContent = s.fulfilledRequests;
+    document.getElementById('s-donations').textContent = s.totalDonations;
+
+    const max = Math.max(...s.byBloodGroup.map(b => b.count), 1);
+    document.getElementById('bg-chart').innerHTML = s.byBloodGroup.map(b => `
+      <div class="flex gap-12" style="align-items:center; margin-bottom:10px;">
+        <span class="mono" style="width:40px; font-size:.85rem; font-weight:600;">${b.blood_group}</span>
+        <div style="flex:1; background:var(--paper); border-radius:6px; overflow:hidden; height:14px;">
+          <div style="width:${(b.count/max*100).toFixed(0)}%; background:var(--crimson); height:100%;"></div>
+        </div>
+        <span class="mono muted" style="width:24px; font-size:.8rem;">${b.count}</span>
+      </div>
+    `).join('');
+  }
+
+  async function loadRequests() {
+    const reqs = await API.get('/requests');
+    const el = document.getElementById('requests-table');
+    if (!reqs.length) { el.innerHTML = `<div class="empty-state">No requests yet.</div>`; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>Hospital</th><th>Group</th><th>District</th><th>Urgency</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        ${reqs.map(r => `
+          <tr>
+            <td>${r.hospital}<div class="muted" style="font-size:.75rem;">${r.requester_name}</div></td>
+            <td class="mono">${r.blood_group}</td>
+            <td>${r.district}</td>
+            <td>${r.urgency}</td>
+            <td>${statusPill(r.status)}</td>
+            <td>
+              <select data-id="${r.id}" class="status-select" style="width:auto; padding:6px 8px; font-size:.8rem;">
+                ${['pending','matched','fulfilled','cancelled'].map(s => `<option value="${s}" ${s===r.status?'selected':''}>${s}</option>`).join('')}
+              </select>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+
+    document.querySelectorAll('.status-select').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        try {
+          await API.patch(`/admin/requests/${sel.dataset.id}/status`, { status: sel.value });
+          toast('Request status updated');
+          loadStats();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    });
+  }
+
+  async function loadDonors() {
+    const donors = await API.get('/admin/donors');
+    const el = document.getElementById('donors-table');
+    if (!donors.length) { el.innerHTML = `<div class="empty-state">No donors yet.</div>`; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>Name</th><th>Group</th><th>District</th><th>Last donation</th><th>Status</th><th>Total</th><th></th></tr></thead>
+      <tbody>
+        ${donors.map(d => `
+          <tr>
+            <td>${d.name}<div class="muted" style="font-size:.75rem;">${d.email}</div></td>
+            <td class="mono">${d.blood_group}</td>
+            <td>${d.district}</td>
+            <td>${fmtDate(d.last_donation_date)}</td>
+            <td><span class="pill ${d.eligible ? 'pill-green' : 'pill-amber'}">${d.eligible ? 'Eligible' : 'Resting'}</span></td>
+            <td>${d.total_donations}</td>
+            <td><button class="btn btn-outline btn-sm remove-btn" data-id="${d.id}">Remove</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+
+    document.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Remove this donor from the network?')) return;
+        try {
+          await API.del(`/admin/donors/${btn.dataset.id}`);
+          toast('Donor removed');
+          loadDonors(); loadStats();
+        } catch (err) { toast(err.message, 'error'); }
+      });
+    });
+  }
+
+  loadStats(); loadRequests(); loadDonors();
+</script>
+</body>
+</html>

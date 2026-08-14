@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Request Blood — RaktoLink</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<div class="container section">
+  <div class="grid grid-2" style="align-items:start; grid-template-columns: 0.9fr 1.1fr;">
+    <div class="card">
+      <span class="eyebrow">For patients & hospitals</span>
+      <h2>Submit a blood request</h2>
+      <p class="muted">No account needed. We'll immediately show compatible, eligible donors.</p>
+      <form id="req-form">
+        <label>Requester / patient name</label>
+        <input type="text" id="requester_name" required />
+
+        <label>Contact phone</label>
+        <input type="tel" id="contact_phone" required />
+
+        <div class="field-row">
+          <div>
+            <label>Blood group needed</label>
+            <select id="blood_group" required></select>
+          </div>
+          <div>
+            <label>District</label>
+            <select id="district" required></select>
+          </div>
+        </div>
+
+        <label>Hospital / clinic</label>
+        <input type="text" id="hospital" required placeholder="e.g. Dhaka Medical College Hospital" />
+
+        <div class="field-row">
+          <div>
+            <label>Units needed</label>
+            <input type="number" id="units_needed" min="1" value="1" />
+          </div>
+          <div>
+            <label>Urgency</label>
+            <select id="urgency">
+              <option value="normal">Normal</option>
+              <option value="urgent">Urgent</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Notes (optional)</label>
+        <textarea id="notes" placeholder="Ward, doctor's reference, anything else useful"></textarea>
+
+        <button class="btn btn-primary btn-block mt-24" type="submit">Submit request & find donors</button>
+      </form>
+    </div>
+
+    <div>
+      <div id="match-panel" class="card" style="display:none;">
+        <h3>Compatible donors</h3>
+        <p class="muted" id="match-sub"></p>
+        <div id="match-list" class="mt-16"></div>
+      </div>
+
+      <div class="card mt-24" id="recent-panel">
+        <h3>Recent requests</h3>
+        <div id="recent-list" class="mt-16"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  renderNav('request.html');
+  fillSelect(document.getElementById('blood_group'), BLOOD_GROUPS, 'Select blood group');
+  fillSelect(document.getElementById('district'), DISTRICTS, 'Select district');
+
+  function urgencyPill(u) {
+    if (u === 'critical') return `<span class="pill pill-red">Critical</span>`;
+    if (u === 'urgent') return `<span class="pill pill-amber">Urgent</span>`;
+    return `<span class="pill pill-grey">Normal</span>`;
+  }
+  function statusPill(s) {
+    const map = { pending: 'pill-amber', matched: 'pill-green', fulfilled: 'pill-green', cancelled: 'pill-grey' };
+    return `<span class="pill ${map[s] || 'pill-grey'}">${s}</span>`;
+  }
+
+  async function loadRecent() {
+    try {
+      const reqs = await API.get('/requests');
+      const el = document.getElementById('recent-list');
+      if (!reqs.length) { el.innerHTML = `<p class="muted">No requests yet.</p>`; return; }
+      el.innerHTML = reqs.slice(0, 6).map(r => `
+        <div class="flex-between mt-16" style="border-bottom:1px solid var(--line); padding-bottom:12px;">
+          <div>
+            <div class="flex gap-8" style="align-items:center;">
+              <span class="bg-badge" style="width:34px;height:34px;font-size:.78rem;">${r.blood_group}</span>
+              <div>
+                <div style="font-weight:600; font-size:.92rem;">${r.hospital}</div>
+                <div class="muted" style="font-size:.78rem;">${r.district} · ${r.units_needed} unit(s)</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-8">${urgencyPill(r.urgency)}${statusPill(r.status)}</div>
+        </div>
+      `).join('');
+    } catch (err) { console.error(err); }
+  }
+
+  async function showMatches(requestId) {
+    try {
+      const { request, matches } = await API.get(`/requests/${requestId}/matches`);
+      const panel = document.getElementById('match-panel');
+      panel.style.display = 'block';
+      document.getElementById('match-sub').textContent =
+        `${matches.length} eligible donor(s) can safely give to ${request.blood_group} recipients in ${request.district}.`;
+      const list = document.getElementById('match-list');
+      if (!matches.length) {
+        list.innerHTML = `<div class="empty-state">No eligible donors right now — check back soon or widen the district.</div>`;
+        return;
+      }
+      list.innerHTML = matches.map(d => `
+        <div class="flex-between mt-16" style="border-bottom:1px solid var(--line); padding-bottom:12px;">
+          <div class="flex gap-12" style="align-items:center;">
+            <span class="bg-badge">${d.blood_group}</span>
+            <div>
+              <div style="font-weight:600;">${d.name}</div>
+              <div class="muted" style="font-size:.8rem;">${d.district} · 📞 ${d.phone}</div>
+            </div>
+          </div>
+          <span class="pill pill-green">Eligible</span>
+        </div>
+      `).join('');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { toast(err.message, 'error'); }
+  }
+
+  document.getElementById('req-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = {
+      requester_name: requester_name.value, contact_phone: contact_phone.value,
+      blood_group: blood_group.value, district: district.value, hospital: hospital.value,
+      units_needed: Number(units_needed.value) || 1, urgency: urgency.value, notes: notes.value
+    };
+    try {
+      const res = await API.post('/requests', body);
+      toast('Request submitted — matching donors now');
+      e.target.reset();
+      await showMatches(res.id);
+      loadRecent();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  loadRecent();
+</script>
+</body>
+</html>

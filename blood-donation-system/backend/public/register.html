@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Register as Donor — RaktoLink</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<div class="container">
+  <div class="auth-wrap card">
+    <span class="eyebrow">Join the network</span>
+    <h2>Register as a donor</h2>
+    <p class="muted">Takes under a minute. You can update your availability anytime from your dashboard.</p>
+
+    <form id="reg-form">
+      <label>Full name</label>
+      <input type="text" id="name" required placeholder="e.g. Rafiq Islam" />
+
+      <label>Email</label>
+      <input type="email" id="email" required placeholder="you@example.com" />
+
+      <label>Password</label>
+      <input type="password" id="password" required minlength="6" placeholder="At least 6 characters" />
+
+      <label>Phone number</label>
+      <input type="tel" id="phone" required placeholder="01XXXXXXXXX" />
+
+      <div class="field-row">
+        <div>
+          <label>Blood group</label>
+          <select id="blood_group" required></select>
+        </div>
+        <div>
+          <label>District</label>
+          <select id="district" required></select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label>Age</label>
+          <input type="number" id="age" min="18" max="65" placeholder="18–65" />
+        </div>
+        <div>
+          <label>Weight (kg)</label>
+          <input type="number" id="weight" min="45" placeholder="≥ 45 kg" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block mt-24" type="submit">Create donor account</button>
+      <p class="center muted mt-16">Already registered? <a href="login.html">Log in</a></p>
+    </form>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  renderNav('register.html');
+  fillSelect(document.getElementById('blood_group'), BLOOD_GROUPS, 'Select blood group');
+  fillSelect(document.getElementById('district'), DISTRICTS, 'Select district');
+
+  document.getElementById('reg-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = {
+      name: name.value, email: email.value, password: password.value, phone: phone.value,
+      blood_group: blood_group.value, district: district.value,
+      age: age.value ? Number(age.value) : null, weight: weight.value ? Number(weight.value) : null
+    };
+    try {
+      const data = await API.post('/auth/register', body);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      toast('Welcome to RaktoLink!');
+      setTimeout(() => window.location.href = 'dashboard.html', 600);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
+</script>
+</body>
+</html>

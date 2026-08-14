@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Find Donors — RaktoLink</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<div class="container section">
+  <span class="eyebrow">Search the network</span>
+  <h2>Find donors</h2>
+  <p class="muted">Filter by blood group and district. Only donors past their 90-day rest window show as eligible.</p>
+
+  <div class="card mt-24">
+    <div class="grid grid-3" style="align-items:end;">
+      <div>
+        <label>Blood group</label>
+        <select id="f-bg"></select>
+      </div>
+      <div>
+        <label>District</label>
+        <select id="f-district"></select>
+      </div>
+      <div class="flex gap-12" style="padding-bottom:1px;">
+        <label style="display:flex; align-items:center; gap:8px; margin:0;">
+          <input type="checkbox" id="f-available" style="width:auto;" /> Eligible only
+        </label>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-16" id="search-btn">Search</button>
+  </div>
+
+  <div id="results" class="grid grid-3 mt-24"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  renderNav('donors.html');
+  fillSelect(document.getElementById('f-bg'), BLOOD_GROUPS, 'Any blood group');
+  fillSelect(document.getElementById('f-district'), DISTRICTS, 'Any district');
+
+  function eligPill(d) {
+    if (d.eligible) return `<span class="pill pill-green">● Eligible now</span>`;
+    if (!d.is_available) return `<span class="pill pill-grey">Paused by donor</span>`;
+    return `<span class="pill pill-amber">Resting — ${d.daysLeft}d left</span>`;
+  }
+
+  function renderResults(donors) {
+    const el = document.getElementById('results');
+    if (!donors.length) {
+      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No donors match those filters yet. Try widening your search.</div>`;
+      return;
+    }
+    el.innerHTML = donors.map(d => `
+      <div class="card card-hover">
+        <div class="flex-between">
+          <div class="bg-badge">${d.blood_group}</div>
+          ${eligPill(d)}
+        </div>
+        <h3 class="mt-16">${d.name}</h3>
+        <p class="muted" style="margin:2px 0;">${d.district}</p>
+        <div class="mt-16 muted" style="font-size:.85rem; display:flex; flex-direction:column; gap:4px;">
+          <span>📞 ${d.phone || '—'}</span>
+          <span>Last donation: ${fmtDate(d.last_donation_date)}</span>
+          <span>Total donations: ${d.total_donations}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function search() {
+    const params = new URLSearchParams();
+    const bg = document.getElementById('f-bg').value;
+    const dist = document.getElementById('f-district').value;
+    const avail = document.getElementById('f-available').checked;
+    if (bg) params.set('blood_group', bg);
+    if (dist) params.set('district', dist);
+    if (avail) params.set('available_only', 'true');
+    try {
+      const donors = await API.get('/donors?' + params.toString());
+      renderResults(donors);
+    } catch (err) { toast(err.message, 'error'); }
+  }
+
+  document.getElementById('search-btn').addEventListener('click', search);
+  search();
+</script>
+</body>
+</html>

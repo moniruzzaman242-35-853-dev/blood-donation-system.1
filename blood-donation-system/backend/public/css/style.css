@@ -1,0 +1,236 @@
+/* ============================================================
+   Blood Donation System — Design Tokens
+   Palette: clinical paper + deep crimson + trust teal + amber urgency
+   Type: Fraunces (display) / Inter (body) / IBM Plex Mono (data)
+   Signature: ECG pulse-line motif used as divider & loading beat
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+:root {
+  --paper: #F7F5F1;
+  --paper-raised: #FFFFFF;
+  --ink: #1B1A19;
+  --ink-soft: #5A5651;
+  --line: #E4DFD6;
+
+  --crimson: #A61E2E;
+  --crimson-deep: #7C1522;
+  --crimson-tint: #FBEAEB;
+
+  --teal: #0F6B5C;
+  --teal-tint: #E7F3EF;
+
+  --amber: #C97A25;
+  --amber-tint: #FBF0E0;
+
+  --radius: 10px;
+  --radius-lg: 18px;
+  --shadow: 0 2px 10px rgba(27, 26, 25, 0.06);
+  --shadow-lg: 0 12px 32px rgba(27, 26, 25, 0.10);
+
+  --font-display: 'Fraunces', serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 0.4em;
+}
+
+h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; }
+h2 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+h3 { font-size: 1.2rem; }
+
+p { color: var(--ink-soft); }
+a { color: var(--crimson); text-decoration: none; }
+
+.mono { font-family: var(--font-mono); }
+
+/* ---------- Layout shells ---------- */
+.container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.section { padding: 56px 0; }
+
+/* ---------- Nav ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(247, 245, 241, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner {
+  max-width: 1120px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.brand .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--crimson); display: inline-block; box-shadow: 0 0 0 4px var(--crimson-tint); }
+.nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nav-links a {
+  color: var(--ink-soft); font-weight: 500; font-size: 0.92rem;
+  padding: 8px 12px; border-radius: 8px; transition: background .15s, color .15s;
+}
+.nav-links a:hover, .nav-links a.active { background: var(--crimson-tint); color: var(--crimson-deep); }
+.nav-cta { display: flex; gap: 8px; align-items: center; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--font-body); font-weight: 600; font-size: 0.92rem;
+  padding: 11px 20px; border-radius: 999px; border: 1px solid transparent;
+  cursor: pointer; transition: transform .12s ease, box-shadow .12s ease, background .15s;
+  text-decoration: none;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--crimson); color: #fff; }
+.btn-primary:hover { background: var(--crimson-deep); box-shadow: var(--shadow-lg); }
+.btn-outline { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn-outline:hover { border-color: var(--crimson); color: var(--crimson-deep); }
+.btn-teal { background: var(--teal); color: #fff; }
+.btn-teal:hover { filter: brightness(0.92); }
+.btn-sm { padding: 7px 14px; font-size: 0.82rem; }
+.btn-block { width: 100%; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Hero ---------- */
+.hero {
+  padding: 72px 0 48px;
+  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center;
+}
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--crimson-deep); background: var(--crimson-tint);
+  padding: 6px 12px; border-radius: 999px; margin-bottom: 18px;
+}
+.hero-stats { display: flex; gap: 28px; margin-top: 28px; flex-wrap: wrap; }
+.hero-stat .num { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 600; color: var(--crimson); }
+.hero-stat .label { font-size: 0.78rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Signature: ECG pulse-line */
+.pulse-wrap { width: 100%; }
+.pulse-line { width: 100%; height: auto; overflow: visible; }
+.pulse-line path {
+  fill: none; stroke: var(--crimson); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1000; stroke-dashoffset: 1000;
+  animation: draw-pulse 2.6s ease-out forwards infinite;
+}
+@keyframes draw-pulse {
+  0% { stroke-dashoffset: 1000; }
+  60% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.divider-pulse { width: 100%; height: 28px; margin: 8px 0 32px; opacity: 0.55; }
+.divider-pulse path { fill: none; stroke: var(--line); stroke-width: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-line path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 24px; box-shadow: var(--shadow);
+}
+.card-hover { transition: box-shadow .15s, transform .15s; }
+.card-hover:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+.grid { display: grid; gap: 20px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+/* ---------- Blood group badge ---------- */
+.bg-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 46px; height: 46px; border-radius: 50%;
+  background: var(--crimson); color: #fff; font-family: var(--font-mono); font-weight: 600; font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+/* ---------- Forms ---------- */
+label { display: block; font-size: 0.82rem; font-weight: 600; margin: 14px 0 6px; color: var(--ink); }
+label:first-child { margin-top: 0; }
+input, select, textarea {
+  width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--paper-raised); font-family: var(--font-body); font-size: 0.95rem; color: var(--ink);
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--crimson); box-shadow: 0 0 0 3px var(--crimson-tint);
+}
+textarea { resize: vertical; min-height: 80px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.helper { font-size: 0.78rem; color: var(--ink-soft); margin-top: 4px; }
+
+/* ---------- Table ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-weight: 600; }
+tr:hover td { background: rgba(166, 30, 46, 0.03); }
+
+/* ---------- Badges / status pills ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; font-family: var(--font-mono);
+}
+.pill-green { background: var(--teal-tint); color: var(--teal); }
+.pill-amber { background: var(--amber-tint); color: var(--amber); }
+.pill-red { background: var(--crimson-tint); color: var(--crimson-deep); }
+.pill-grey { background: #EEEBE4; color: var(--ink-soft); }
+
+/* ---------- Stat tiles ---------- */
+.stat-tile { text-align: center; padding: 22px 16px; }
+.stat-tile .num { font-family: var(--font-mono); font-size: 2.1rem; font-weight: 600; color: var(--crimson); }
+.stat-tile .label { font-size: 0.8rem; color: var(--ink-soft); margin-top: 4px; }
+
+/* ---------- Footer ---------- */
+.footer { border-top: 1px solid var(--line); padding: 32px 0; margin-top: 48px; }
+.footer p { font-size: 0.82rem; }
+
+/* ---------- Utility ---------- */
+.flex { display: flex; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.flex-wrap { flex-wrap: wrap; }
+.gap-8 { gap: 8px; } .gap-12 { gap: 12px; } .gap-20 { gap: 20px; }
+.mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; } .mt-32 { margin-top: 32px; }
+.center { text-align: center; }
+.muted { color: var(--ink-soft); font-size: 0.88rem; }
+.empty-state { text-align: center; padding: 48px 20px; color: var(--ink-soft); }
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 200;
+  background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px;
+  font-size: 0.88rem; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(10px);
+  transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.error { background: var(--crimson-deep); }
+.toast.success { background: var(--teal); }
+
+/* ---------- Auth pages ---------- */
+.auth-wrap { max-width: 440px; margin: 64px auto; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding-top: 40px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .field-row { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .nav-links.open { display: flex; flex-direction: column; position: absolute; top: 60px; left: 0; right: 0; background: var(--paper); padding: 12px 24px; border-bottom: 1px solid var(--line); }
+  .hamburger { display: flex !important; }
+}
+.hamburger { display: none; background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--ink); }

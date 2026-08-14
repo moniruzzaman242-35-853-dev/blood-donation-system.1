@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RaktoLink — Blood Donation Management System</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root" class="nav"></div>
+
+<section class="hero container">
+  <div>
+    <span class="eyebrow">Live donor network</span>
+    <h1>Every drop finds<br/>the right vein, faster.</h1>
+    <p style="max-width:460px; font-size:1.05rem;">RaktoLink connects hospitals and patients with eligible, nearby blood donors — matched automatically by blood-group compatibility and donation history, not guesswork.</p>
+    <div class="flex gap-12 mt-24 flex-wrap">
+      <a href="register.html" class="btn btn-primary">Register as a donor</a>
+      <a href="request.html" class="btn btn-outline">Request blood now</a>
+    </div>
+    <div class="hero-stats" id="hero-stats">
+      <div class="hero-stat"><div class="num">—</div><div class="label">Registered donors</div></div>
+      <div class="hero-stat"><div class="num">—</div><div class="label">Requests fulfilled</div></div>
+      <div class="hero-stat"><div class="num">—</div><div class="label">Currently eligible</div></div>
+    </div>
+  </div>
+  <div class="pulse-wrap">
+    <div class="card" style="padding:32px;">
+      <div class="mono muted" style="font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;">Network pulse</div>
+      <div id="pulse-holder"></div>
+      <p class="muted" style="margin-top:6px;">A donor becomes eligible again automatically, 90 days after their last donation.</p>
+    </div>
+  </div>
+</section>
+
+<div class="container"><div id="divider-1"></div></div>
+
+<section class="section container">
+  <h2>How the matching works</h2>
+  <p style="max-width:600px;">Three steps stand between a patient and the right donor.</p>
+  <div class="grid grid-3 mt-24">
+    <div class="card card-hover">
+      <div class="bg-badge">01</div>
+      <h3 class="mt-16">A request is logged</h3>
+      <p>A hospital or patient submits blood group, district, hospital, and urgency in under a minute — no account required.</p>
+    </div>
+    <div class="card card-hover">
+      <div class="bg-badge" style="background:var(--teal)">02</div>
+      <h3 class="mt-16">Compatible donors surface</h3>
+      <p>The system checks true medical compatibility (e.g. O− donors match every group) and filters out anyone inside their 90-day rest window.</p>
+    </div>
+    <div class="card card-hover">
+      <div class="bg-badge" style="background:var(--amber)">03</div>
+      <h3 class="mt-16">Donation is recorded</h3>
+      <p>Once a donor gives blood, their history and eligibility date update automatically — no manual bookkeeping.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="card" style="background: var(--ink); border-color: var(--ink);">
+    <div class="grid grid-4" id="stats-grid" style="gap:0;">
+      <div class="stat-tile"><div class="num" style="color:#fff" id="s-donors">—</div><div class="label" style="color:#cfcac2">Total donors</div></div>
+      <div class="stat-tile"><div class="num" style="color:#fff" id="s-eligible">—</div><div class="label" style="color:#cfcac2">Eligible now</div></div>
+      <div class="stat-tile"><div class="num" style="color:#fff" id="s-requests">—</div><div class="label" style="color:#cfcac2">Total requests</div></div>
+      <div class="stat-tile"><div class="num" style="color:#fff" id="s-fulfilled">—</div><div class="label" style="color:#cfcac2">Fulfilled</div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container flex-between flex-wrap">
+    <p>RaktoLink — a university coursework project. Not for real medical emergencies; call your local blood bank directly.</p>
+    <p class="mono">v1.0</p>
+  </div>
+</footer>
+
+<script src="js/api.js"></script>
+<script>
+  renderNav('index.html');
+  document.getElementById('pulse-holder').innerHTML = pulseSVG(500, 130);
+  document.getElementById('divider-1').innerHTML = dividerPulse();
+
+  (async () => {
+    try {
+      const s = await API.get('/stats');
+      document.getElementById('s-donors').textContent = s.totalDonors;
+      document.getElementById('s-eligible').textContent = s.eligibleCount;
+      document.getElementById('s-requests').textContent = s.totalRequests;
+      document.getElementById('s-fulfilled').textContent = s.fulfilledRequests;
+
+      const stats = document.querySelectorAll('#hero-stats .num');
+      stats[0].textContent = s.totalDonors;
+      stats[1].textContent = s.fulfilledRequests;
+      stats[2].textContent = s.eligibleCount;
+    } catch (e) { console.error(e); }
+  })();
+</script>
+</body>
+</html>
